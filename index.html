@@ -42,12 +42,12 @@
    PRIYAM THEME COLOR — यहाँ एक जगह बदलें
    ========================================================= */
 :root{
-  --priyam:#7c3aed;          /* Main Priyam color */
-  --priyam-dark:#5b21b6;     /* Hover / dark */
-  --priyam-light:#ede9fe;    /* Soft background */
-  --priyam-soft:#f5f3ff;     /* Very soft bg */
-  --ink:#1e1b4b;             /* Text dark */
-  --ink-soft:#4c1d95;        /* Text medium */
+  --priyam:#7c3aed;
+  --priyam-dark:#5b21b6;
+  --priyam-light:#ede9fe;
+  --priyam-soft:#f5f3ff;
+  --ink:#1e1b4b;
+  --ink-soft:#4c1d95;
   --wa:#25d366;
   --wa-dark:#128c7e;
 }
@@ -145,16 +145,14 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
 .social-link svg{ width:20px; height:20px; display:block; }
 .social-link:hover{ transform:translateY(-2px) scale(1.05); box-shadow:0 8px 18px rgba(0,0,0,.18); }
 
-/* हर social का अपना brand color */
-.social-link.wa   { background:#25d366; }
-.social-link.wa:hover   { background:#128c7e; }
-.social-link.ig   { background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); }
-.social-link.fb   { background:#1877f2; }
-.social-link.fb:hover   { background:#0d5ecb; }
-.social-link.yt   { background:#ff0000; }
-.social-link.yt:hover   { background:#c00; }
+.social-link.wa{ background:#25d366; }
+.social-link.wa:hover{ background:#128c7e; }
+.social-link.ig{ background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); }
+.social-link.fb{ background:#1877f2; }
+.social-link.fb:hover{ background:#0d5ecb; }
+.social-link.yt{ background:#ff0000; }
+.social-link.yt:hover{ background:#c00; }
 
-/* Tooltip on hover */
 .social-link::after{
   content:attr(data-label);
   position:absolute;
@@ -284,7 +282,10 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
 }
 .hero-chat-quick button:hover{ background:var(--priyam); color:#fff; }
 
-/* Floating WhatsApp (kept at bottom) */
+/* ✅ NEW: mobile-only WhatsApp button below Ask any query */
+.hero-chat-wa{ display:none; }
+
+/* Floating WhatsApp */
 .wa-float{
   position:fixed;
   right:18px;
@@ -316,6 +317,7 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     justify-content:center;
   }
 }
+
 @media(max-width:768px){
   .hero-chat{
     top:12px;
@@ -328,7 +330,38 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     padding:12px;
     border-radius:50%;
   }
+
+  /* ✅ WhatsApp icon + white text just below Ask any query */
+  .hero-chat-wa{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--wa);
+    color:#fff !important;
+    text-decoration:none;
+    padding:10px 14px;
+    border-radius:999px;
+    font-weight:700;
+    font-size:13px;
+    box-shadow:0 8px 20px rgba(37,211,102,.30);
+    transition:.2s ease;
+  }
+  .hero-chat-wa svg{
+    width:18px;
+    height:18px;
+    fill:#fff;
+    flex-shrink:0;
+  }
+  .hero-chat-wa span{
+    color:#fff !important;
+  }
+  .hero-chat-wa:hover{
+    background:var(--wa-dark);
+    color:#fff !important;
+    transform:translateY(-2px);
+  }
 }
+
 @media(max-width:480px){
   .wa-float span{ display:none; }
   .wa-float{ padding:13px; border-radius:50%; }
@@ -338,7 +371,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
 
 /* =========================================================
    ✅ MOBILE VIEW — PRIYAM THEME (NICE & CLEAN)
-   नीचे वाला block पूरा mobile/tablet को Priyam look देगा
    ========================================================= */
 @media (max-width: 1000px){
 
@@ -347,7 +379,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
 
   .container{ padding-left:16px; padding-right:16px; }
 
-  /* ---------- TOP BAR ---------- */
   .topbar{
     background:linear-gradient(90deg,var(--priyam-dark),var(--priyam));
     color:#fff;
@@ -364,7 +395,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   }
   .topbar span{ font-size:12px; opacity:.96; }
 
-  /* ---------- HEADER ---------- */
   .header{
     position:sticky;
     top:0;
@@ -409,7 +439,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   }
   .menu-btn:active{ transform:scale(.96); }
 
-  /* ---------- MOBILE NAV PANEL ---------- */
   #nav{
     flex:1 1 100%;
     width:100%;
@@ -460,14 +489,13 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     flex-wrap:wrap;
   }
   .social-link{ width:44px; height:44px; border-radius:13px; }
-  .social-link::after{ display:none; }   /* mobile पर tooltip नहीं */
+  .social-link::after{ display:none; }
 
-  /* ---------- HERO ---------- */
   .hero{
     background:linear-gradient(160deg,var(--priyam-soft),#fff 55%,var(--priyam-light));
     padding:0 0 26px;
   }
-  .hero-content{ padding-top:64px; }     /* chatbot button की जगह */
+  .hero-content{ padding-top:64px; }
   .hero .eyebrow{
     display:inline-block;
     font-size:11px;
@@ -520,7 +548,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     padding:0 16px;
   }
 
-  /* ---------- TRUST STRIP ---------- */
   .trust-strip{ background:var(--priyam-light); }
   .trust-grid{
     display:grid;
@@ -549,7 +576,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     color:var(--ink);
   }
 
-  /* ---------- SECTIONS ---------- */
   .section{ padding:34px 0; }
   .two-col,
   .contact-layout,
@@ -568,7 +594,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   .section-heading{ margin-bottom:18px; }
   .section-heading p{ font-size:14.5px; line-height:1.6; }
 
-  /* About art */
   .about-art{
     border-radius:16px;
     overflow:hidden;
@@ -584,7 +609,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   .art-caption b{ color:#fff; font-size:14px; display:block; }
   .art-caption span{ color:#e9d5ff; font-size:11.5px; }
 
-  /* ---------- VALUE / CARDS ---------- */
   .value-grid{
     display:grid;
     grid-template-columns:1fr;
@@ -601,7 +625,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   .value-card h3{ font-size:16px; margin:6px 0 6px; }
   .value-card p{ font-size:13.5px; line-height:1.55; margin:0; }
 
-  /* ---------- ADMISSIONS BAND ---------- */
   .admissions{
     background:linear-gradient(135deg,var(--priyam),var(--priyam-dark));
     padding:34px 0;
@@ -626,7 +649,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     box-sizing:border-box;
   }
 
-  /* ---------- EMPTY STATES ---------- */
   .empty-state{
     background:var(--priyam-soft);
     border:1px dashed var(--priyam-light);
@@ -637,7 +659,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     font-size:13.5px;
   }
 
-  /* ---------- FAQ ---------- */
   details{
     border-left:3px solid var(--priyam);
     background:var(--priyam-soft);
@@ -653,7 +674,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   }
   details p{ font-size:13.5px; line-height:1.6; margin:8px 0 0; color:var(--ink-soft); }
 
-  /* ---------- CONTACT ---------- */
   .contact-detail{
     display:flex;
     align-items:flex-start;
@@ -685,7 +705,7 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   .contact-form textarea{
     margin-top:6px;
     background:#fff;
-    font-size:15px;           /* iOS zoom fix */
+    font-size:15px;
     border-radius:12px;
     padding:12px;
   }
@@ -701,7 +721,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   }
   .form-status{ font-size:13px; margin-top:10px; }
 
-  /* ---------- FOOTER ---------- */
   .footer{ padding:26px 0 calc(26px + env(safe-area-inset-bottom)); }
   .footer-inner{
     display:flex;
@@ -724,7 +743,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     text-decoration:none;
   }
 
-  /* ---------- FLOATING WHATSAPP ---------- */
   .wa-float{
     bottom:16px;
     right:14px;
@@ -735,7 +753,6 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
   .wa-float span{ display:none; }
 }
 
-/* ---------- SMALL PHONES ---------- */
 @media (max-width: 480px){
   .hero h1{ font-size:24px; }
   .section-copy h2,
@@ -891,10 +908,23 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
         <button type="button" data-wa-q="Transport available hai?">Transport</button>
       </div>
     </div>
+
     <button class="hero-chat-toggle" id="heroChatToggle" aria-label="Ask any query">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.2L4 17.2V4h16v12zM7 9h10v2H7V9zm0-3h10v2H7V6zm0 6h7v2H7v-2z"/></svg>
       <span>Ask any query</span>
     </button>
+
+    <!-- ✅ NEW: mobile-only WhatsApp icon + white text just below Ask any query -->
+    <a class="hero-chat-wa"
+       href="https://wa.me/917903147322?text=Namaste%2C%20mujhe%20Residential%20Gurukul%20Vidya%20Mandir%20Nariyar%20ke%20baare%20mein%20question%20hai."
+       target="_blank"
+       rel="noopener"
+       aria-label="WhatsApp">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L0 24l6.5-1.7a11.8 11.8 0 0 0 5.6 1.4h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.4ZM12.1 21.5h-.1c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 0 1-1.5-5.2c0-5.4 4.4-9.8 9.8-9.8 2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 0 1 2.9 6.9c0 5.4-4.4 9.8-9.4 10ZM17.4 14.4c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8 8 0 0 1-2.4-1.5 9 9 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4-.1-.6-.7-1.6-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.1.8.3 1.5.5 2 .7.8.3 1.6.2 2.2.1.7-.1 1.8-.7 2.1-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.3-.6-.4Z"/>
+      </svg>
+      <span>WhatsApp</span>
+    </a>
   </div>
 
   <div class="container hero-content">
