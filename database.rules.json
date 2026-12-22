@@ -1,0 +1,49 @@
+
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "website": {
+      "heroSlides": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && auth.token.email == 'biharbab00@gmail.com' && auth.token.email_verified == true"
+        }
+      },
+      "sitePages": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && auth.token.email == 'biharbab00@gmail.com' && auth.token.email_verified == true"
+        }
+      },
+      "faculty": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && auth.token.email == 'biharbab00@gmail.com' && auth.token.email_verified == true"
+        }
+      },
+      "newsEvents": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && auth.token.email == 'biharbab00@gmail.com' && auth.token.email_verified == true"
+        }
+      },
+      "gallery": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && auth.token.email == 'biharbab00@gmail.com' && auth.token.email_verified == true"
+        }
+      },
+      "settings": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email == 'biharbab00@gmail.com' && auth.token.email_verified == true"
+      },
+      "messages": {
+        ".read": "auth != null && auth.token.email == 'biharbab00@gmail.com' && auth.token.email_verified == true",
+        "$messageId": {
+          ".write": "(auth != null && auth.token.email == 'biharbab00@gmail.com' && auth.token.email_verified == true) || (!data.exists() && newData.hasChildren(['name','email','phone','subject','message','createdAt']) && newData.child('name').isString() && newData.child('name').val().length <= 100 && newData.child('email').isString() && newData.child('email').val().length <= 150 && newData.child('phone').isString() && newData.child('phone').val().length <= 30 && newData.child('subject').isString() && newData.child('subject').val().length <= 150 && newData.child('message').isString() && newData.child('message').val().length <= 5000)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Website Admin | Gurukul Vidya Mandir</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#10213d">
+  <meta name="description" content="Gurukul Vidya Mandir website administration panel.">
+
+  <link rel="stylesheet" href="./admin.css">
+</head>
+
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      GURUKUL
+      <small>WEBSITE ADMIN</small>
+    </a>
+
+    <p class="side-label">CONTENT MANAGEMENT</p>
+
+    <nav id="tabs">
+      <button type="button" class="active" data-tab="heroSlides">Hero Slider</button>
+      <button type="button" data-tab="sitePages">Pages</button>
+      <button type="button" data-tab="faculty">Faculty</button>
+      <button type="button" data-tab="newsEvents">News &amp; Events</button>
+      <button type="button" data-tab="gallery">Gallery</button>
+      <button type="button" data-tab="settings">Website Settings</button>
+      <button type="button" data-tab="messages">Contact Messages</button>
+    </nav>
+
+    <button id="logout" class="logout" type="button" hidden>
+      Sign out
+    </button>
+  </aside>
+
+  <main class="main">
+
+    <header>
+      <div>
+        <span class="eyebrow">SCHOOL WEBSITE</span>
+        <h1 id="heading">Hero Slider</h1>
+      </div>
+      <span id="user-label" class="user-label"></span>
+    </header>
+
+    <!-- LOGIN -->
+    <section id="login-panel" class="panel login">
+      <h2>Admin Sign In</h2>
+
+      <p>
+        Sign in with your verified school administrator account.
+      </p>
+
+      <form id="login-form">
+        <label>
+          Email
+          <input
+            name="email"
+            type="email"
+            value="biharbab00@gmail.com"
+            autocomplete="username"
+            required
+          >
+        </label>
+
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          >
+        </label>
+
+        <button class="primary" type="submit">
+          Sign In
+        </button>
+
+        <p id="login-status" class="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="app-panel" hidden>
+
+      <div class="toolbar">
+        <p id="help">Manage website content.</p>
+
+        <button id="add-btn" class="primary" type="button">
+          + Add New
+        </button>
+      </div>
+
+      <div id="record-list" class="records"></div>
+
+      <!-- EDITOR -->
+      <section id="editor" class="panel" hidden>
+
+        <div class="editor-head">
+          <div>
+            <span class="eyebrow">RECORD EDITOR</span>
+            <h2 id="editor-title">Add Record</h2>
+          </div>
+
+          <button id="cancel-btn" class="ghost" type="button">
+            Cancel
+          </button>
+        </div>
+
+        <form id="record-form">
+
+          <div id="fields" class="fields"></div>
+
+          <div class="actions">
+            <button class="primary" type="submit">
+              Save Changes
+            </button>
+
+            <button
+              class="ghost"
+              type="button"
+              id="cancel-btn-2"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <p id="save-status" class="status" aria-live="polite"></p>
+
+        </form>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="module" src="./admin.js"></script>
+</body>
+</html>
