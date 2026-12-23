@@ -1,14 +1,4 @@
-
-// ======================================
-// GURUKUL VIDYA MANDIR - WEBSITE ADMIN
-// Firebase Authentication + Realtime Database
-// Cloudinary Image Upload
-// ======================================
-
-import {
-  initializeApp,
-  getApps
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
 import {
   getAuth,
@@ -16,39 +6,29 @@ import {
   onAuthStateChanged,
   signOut,
   sendEmailVerification
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
 import {
   getDatabase,
   ref,
   onValue,
+  get,
   push,
   set,
+  update,
   remove
-} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-import { firebaseConfig } from '../firebase-config.js';
+import { firebaseConfig } from "../firebase-config.js";
 
-// ======================================
+// ========================================
 // CONFIGURATION
-// ======================================
+// ========================================
 
-const ADMIN = 'biharbab00@gmail.com';
+const ADMIN_EMAIL = "biharbab00@gmail.com";
 
-const CLOUDINARY_CLOUD_NAME = 'tfdurkv1';
-const CLOUDINARY_UPLOAD_PRESET = 'Root123';
-
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
-
-const ALLOWED_IMAGE_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp'
-];
-
-// ======================================
-// FIREBASE INITIALIZATION
-// ======================================
+const CLOUDINARY_CLOUD_NAME = "tfdurkv1";
+const CLOUDINARY_UPLOAD_PRESET = "Root123";
 
 const app = getApps().length
   ? getApps()[0]
@@ -59,995 +39,1251 @@ const db = getDatabase(app);
 
 const $ = id => document.getElementById(id);
 
-let tab = 'heroSlides';
-let records = {};
-let editing = null;
-let unsubscribe = null;
-let authCheckRunning = false;
-let sendingVerificationEmail = false;
+// ========================================
+// TAB CONFIGURATION
+// ========================================
 
-console.info('Firebase project:', firebaseConfig.projectId);
-
-// ======================================
-// REQUIRED HTML ELEMENTS
-// ======================================
-
-const requiredIds = [
-  'login-form',
-  'login-status',
-  'login-panel',
-  'app-panel',
-  'logout',
-  'user-label',
-  'tabs',
-  'heading',
-  'help',
-  'add-btn',
-  'record-list',
-  'editor',
-  'editor-title',
-  'cancel-btn',
-  'record-form',
-  'fields',
-  'cancel-btn-2',
-  'save-status'
-];
-
-for (const id of requiredIds) {
-  if (!$(id)) {
-    throw new Error(`Required HTML element not found: #${id}`);
-  }
-}
-
-const loginForm = $('login-form');
-const recordForm = $('record-form');
-
-// ======================================
-// ADMIN WEBSITE SECTIONS
-// ======================================
-
-const defs = {
+const TAB_CONFIG = {
   heroSlides: {
-    title: 'Hero Slider',
-    help: 'Manage homepage banners.',
-    fields: [
-      ['kicker', 'Small heading', 'text'],
-      ['title', 'Main heading', 'text'],
-      ['subtitle', 'Description', 'textarea'],
-      ['image', 'Banner image', 'image'],
-      ['buttonText', 'Button text', 'text'],
-      ['buttonLink', 'Button link', 'text'],
-      ['active', 'Show this slide', 'checkbox'],
-      ['order', 'Display order', 'number']
-    ]
+    title: "Hero Slider",
+    fields: {
+      kicker: "",
+      title: "",
+      subtitle: "",
+      description: "",
+      image: "",
+      buttonText: "",
+      buttonLink: "",
+      active: true,
+      order: 1
+    }
   },
 
   sitePages: {
-    title: 'Pages',
-    help: 'Manage school website pages.',
-    fields: [
-      ['pageId', 'Page ID (about, academics, admissions)', 'text'],
-      ['title', 'Page title', 'text'],
-      ['content', 'Page content', 'textarea'],
-      ['image', 'Featured image', 'image'],
-      ['metaTitle', 'SEO title', 'text'],
-      ['metaDescription', 'SEO description', 'textarea']
-    ]
+    title: "Website Pages",
+    fields: {
+      title: "",
+      heading: "",
+      content: "",
+      image: "",
+      active: true
+    }
   },
 
   faculty: {
-    title: 'Faculty',
-    help: 'Manage teachers and staff profiles.',
-    fields: [
-      ['name', 'Full name', 'text'],
-      ['designation', 'Designation', 'text'],
-      ['qualification', 'Qualification', 'text'],
-      ['bio', 'Biography', 'textarea'],
-      ['image', 'Profile photo', 'image'],
-      ['order', 'Display order', 'number']
-    ]
+    title: "Faculty",
+    fields: {
+      name: "",
+      designation: "",
+      qualification: "",
+      description: "",
+      image: "",
+      active: true
+    }
   },
 
   newsEvents: {
-    title: 'News & Events',
-    help: 'Manage announcements and events.',
-    fields: [
-      ['title', 'Title', 'text'],
-      ['date', 'Date', 'date'],
-      ['description', 'Description', 'textarea'],
-      ['image', 'News image', 'image'],
-      ['active', 'Publish this item', 'checkbox']
-    ]
+    title: "News & Events",
+    fields: {
+      title: "",
+      description: "",
+      date: "",
+      image: "",
+      category: "",
+      active: true
+    }
   },
 
   gallery: {
-    title: 'Gallery',
-    help: 'Manage school photographs.',
-    fields: [
-      ['title', 'Image title', 'text'],
-      ['category', 'Category', 'text'],
-      ['image', 'Gallery image', 'image'],
-      ['date', 'Date', 'date']
-    ]
+    title: "Gallery",
+    fields: {
+      title: "",
+      image: "",
+      category: "",
+      active: true
+    }
   },
 
   settings: {
-    title: 'Website Settings',
-    help: 'Manage school information and SEO.',
-    fields: [
-      ['schoolName', 'School name', 'text'],
-      ['siteTitle', 'Website title', 'text'],
-      ['metaDescription', 'Meta description', 'textarea'],
-      ['email', 'Public email', 'email'],
-      ['phone', 'Public phone', 'text'],
-      ['address', 'School address', 'textarea'],
-      ['canonicalUrl', 'Website URL', 'url'],
-      ['logoUrl', 'School logo', 'image']
-    ]
+    title: "Website Settings",
+    fields: {
+      schoolName: "Gurukul Vidya Mandir",
+      phone: "",
+      email: "",
+      address: "Nariar, Motipur, Bihar",
+      whatsapp: "",
+      facebook: "",
+      instagram: "",
+      youtube: ""
+    }
+  },
+
+  classes: {
+    title: "Classes",
+    fields: {
+      className: "",
+      description: "",
+      active: true
+    }
+  },
+
+  fees: {
+    title: "Fees",
+    fields: {
+      className: "",
+      monthly: 0,
+      annual: 0,
+      admission: 0,
+      hostel: 0,
+      transport: 0,
+      notes: ""
+    }
   },
 
   messages: {
-    title: 'Contact Messages',
-    help: 'View enquiries submitted by visitors.',
-    fields: []
+    title: "Contact Messages",
+    readOnly: true
+  },
+
+  admissionQueries: {
+    title: "Admission Queries",
+    readOnly: true
+  },
+
+  onlineAdmissions: {
+    title: "Online Admissions",
+    readOnly: true
   }
 };
 
-// ======================================
-// SAFE HTML
-// ======================================
+const READ_ONLY_TABS = [
+  "messages",
+  "admissionQueries",
+  "onlineAdmissions"
+];
 
-function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
+const META_FIELDS = ["updatedAt", "createdAt"];
+
+let currentTab = "heroSlides";
+let records = {};
+let editingKey = null;
+let recordsUnsubscribe = null;
+let dashboardUnsubscribers = [];
+let busy = false;
+let admissionClasses = {};
+let applications = {};
+
+// ========================================
+// HELPERS
+// ========================================
+
+function isAdmin() {
+  const user = auth.currentUser;
+
+  return Boolean(
+    user &&
+    user.emailVerified &&
+    user.email?.toLowerCase() === ADMIN_EMAIL
+  );
+}
+
+function status(id, message, success = false) {
+  const element = $(id);
+
+  if (!element) return;
+
+  element.textContent = message || "";
+  element.style.color = success ? "green" : "#b42335";
+}
+
+function safeText(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[char]);
 }
 
-// ======================================
-// CLOUDINARY IMAGE UPLOAD
-// ======================================
-
-async function uploadSchoolImage(file) {
-
-  if (!file) return '';
-
-  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    throw new Error('Only JPG, PNG and WEBP images are allowed.');
-  }
-
-  if (file.size > MAX_IMAGE_SIZE) {
-    throw new Error('Image must be 5 MB or smaller.');
-  }
-
-  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_UPLOAD_PRESET) {
-    throw new Error('Cloudinary configuration is missing.');
-  }
-
-  const formData = new FormData();
-
-  formData.append('file', file);
-  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-
-  const response = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-    {
-      method: 'POST',
-      body: formData
-    }
-  );
-
-  let result;
-
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error('Cloudinary returned an invalid response.');
-  }
-
-  if (!response.ok || !result.secure_url) {
-    throw new Error(
-      result.error?.message || 'Cloudinary image upload failed.'
-    );
-  }
-
-  return result.secure_url;
+function formatTitle(value) {
+  return String(value)
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, char => char.toUpperCase());
 }
 
-// ======================================
-// LOGIN + EMAIL VERIFICATION
-// ======================================
+function getErrorMessage(error) {
+  const errorMessages = {
+    "auth/invalid-credential":
+      "Email ya password galat hai. Firebase project check karein.",
+    "auth/user-not-found":
+      "Admin account Firebase Authentication mein nahi mila.",
+    "auth/wrong-password":
+      "Password galat hai.",
+    "auth/invalid-email":
+      "Email format galat hai.",
+    "auth/too-many-requests":
+      "Bahut attempts hue. Thodi der baad try karein.",
+    "auth/operation-not-allowed":
+      "Firebase mein Email/Password login enable karein.",
+    "auth/network-request-failed":
+      "Internet connection check karein.",
+    "PERMISSION_DENIED":
+      "Firebase Database Rules ne access deny kiya hai.",
+    "permission_denied":
+      "Firebase Database Rules ne access deny kiya hai."
+  };
 
-loginForm.addEventListener('submit', async event => {
+  if (typeof error === "string") {
+    return errorMessages[error] || error;
+  }
 
-  event.preventDefault();
+  return errorMessages[error?.code] ||
+    error?.message ||
+    "Something went wrong.";
+}
 
-  const loginData = new FormData(loginForm);
+function stopRecordsListener() {
+  if (recordsUnsubscribe) {
+    recordsUnsubscribe();
+    recordsUnsubscribe = null;
+  }
+}
 
-  const email = String(loginData.get('email') || '')
-    .trim()
-    .toLowerCase();
+function stopDashboardListeners() {
+  dashboardUnsubscribers.forEach(unsubscribe => {
+    try { unsubscribe(); } catch {}
+  });
+  dashboardUnsubscribers = [];
+}
 
-  const password = String(loginData.get('password') || '');
+// ========================================
+// WHATSAPP APPROVAL HELPERS
+// ========================================
 
-  $('login-status').textContent = 'Signing in...';
+function normalizeWhatsAppNumber(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
 
-  if (email !== ADMIN.toLowerCase()) {
-    $('login-status').textContent =
-      'Only the authorized school admin can login.';
+  if (!digits) return "";
+
+  // 10-digit Indian mobile -> prepend 91
+  if (digits.length === 10) return `91${digits}`;
+
+  // 0 + 10 digits -> remove 0, prepend 91
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return `91${digits.slice(1)}`;
+  }
+
+  // Already has country code (e.g. 91xxxxxxxxxx)
+  return digits;
+}
+
+function buildApprovalMessage(app, id) {
+  const student = app.studentName || app.student || app.name || "Student";
+  const className = app.className || app.class || "";
+  const session = app.academicSession || "";
+  const appNo = app.applicationNumber || id;
+  const amount = app.totalAmount ?? app.amount ?? app.totalFee ?? 0;
+  const utr = app.utr || app.transactionId || "";
+
+  return [
+    "Namaste 🙏",
+    "",
+    `Aapki online admission application *Gurukul Vidya Mandir* me APPROVE ho gayi hai.`,
+    "",
+    `✅ Application No: ${appNo}`,
+    `👨‍🎓 Student: ${student}`,
+    `🏫 Class: ${className}${session ? ` (${session})` : ""}`,
+    `💰 Amount: ₹${Number(amount || 0).toLocaleString("en-IN")}`,
+    utr ? `🔖 UTR: ${utr}` : "",
+    "",
+    "Kripya admission complete karne ke liye school office se sampark karein aur zaroori documents (Aadhaar, photos, previous marksheet/TC) saath lekar aayein.",
+    "",
+    "Dhanyawad,",
+    "Gurukul Vidya Mandir"
+  ].filter(Boolean).join("\n");
+}
+
+function openWhatsAppApproval(app, id, preOpenedWindow = null) {
+  const rawNumber = app.whatsapp || app.phone || "";
+  const waNumber = normalizeWhatsAppNumber(rawNumber);
+
+  if (!waNumber) {
+    if (preOpenedWindow) {
+      try { preOpenedWindow.close(); } catch {}
+    }
+    alert("Application me valid WhatsApp/phone number nahi mila.");
     return;
   }
 
-  sendingVerificationEmail = true;
+  const message = buildApprovalMessage(app, id);
+  const url = `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
+
+  if (preOpenedWindow && !preOpenedWindow.closed) {
+    preOpenedWindow.location.href = url;
+  } else {
+    window.open(url, "_blank", "noopener");
+  }
+}
+
+// ========================================
+// LOGIN
+// ========================================
+
+$("login-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+
+  const email = String(
+    form.elements.namedItem("email")?.value || ""
+  ).trim().toLowerCase();
+
+  const password = String(
+    form.elements.namedItem("password")?.value || ""
+  );
+
+  const button = form.querySelector('button[type="submit"]');
+
+  if (email !== ADMIN_EMAIL) {
+    status("login-status", "Unauthorized admin email.");
+    return;
+  }
+
+  if (!password) {
+    status("login-status", "Password enter karein.");
+    return;
+  }
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Signing in...";
+  }
+
+  status("login-status", "Checking admin account...");
 
   try {
-
     const credential = await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
+      auth, email, password
     );
 
     await credential.user.reload();
 
-    const user = auth.currentUser;
-
-    if (!user) {
-      throw new Error('Login session not found. Please try again.');
-    }
-
-    if (!user.emailVerified) {
-
-      await sendEmailVerification(user);
-
-      $('login-status').textContent =
-        'Verification email sent. Inbox/Spam check karein. Verify Email par click karke dobara login karein.';
-
+    if (!credential.user.emailVerified) {
+      await sendEmailVerification(credential.user);
       await signOut(auth);
+      status(
+        "login-status",
+        "Verification email bhej diya gaya hai. Email verify karke dobara login karein."
+      );
       return;
     }
 
-    $('login-status').textContent =
-      'Email verified. Checking admin access...';
+    await credential.user.getIdToken(true);
+    status("login-status", "Login successful.", true);
 
   } catch (error) {
-
-    console.error('Login error:', error);
-
-    $('login-status').textContent =
-      error.code === 'auth/invalid-credential'
-        ? 'Email/password galat hai, ya Firebase Authentication mein admin user maujood nahi hai.'
-        : error.message;
+    console.error("Login error:", error);
+    status("login-status", getErrorMessage(error));
 
   } finally {
-
-    sendingVerificationEmail = false;
-
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Sign In";
+    }
   }
-
 });
 
-// ======================================
-// AUTHORIZATION CHECK
-// ======================================
+// ========================================
+// AUTH STATE
+// ========================================
 
 onAuthStateChanged(auth, async user => {
-
-  if (authCheckRunning) return;
-
   if (!user) {
-
-    $('login-panel').hidden = false;
-    $('app-panel').hidden = true;
-    $('logout').hidden = true;
-
-    if (unsubscribe) {
-      unsubscribe();
-      unsubscribe = null;
-    }
-
+    showLogin();
     return;
   }
 
-  authCheckRunning = true;
-
   try {
-
     await user.reload();
 
-    const freshUser = auth.currentUser;
-
-    if (!freshUser) return;
-
-    await freshUser.getIdToken(true);
-
-    const email = (freshUser.email || '')
-      .trim()
-      .toLowerCase();
-
     if (
-      email === ADMIN.toLowerCase() &&
-      freshUser.emailVerified === true
+      user.email?.toLowerCase() !== ADMIN_EMAIL ||
+      !user.emailVerified
     ) {
-
-      $('login-panel').hidden = true;
-      $('app-panel').hidden = false;
-      $('logout').hidden = false;
-
-      $('user-label').textContent = email;
-      $('login-status').textContent = '';
-
-      loadTab();
-
-    } else {
-
-      $('login-panel').hidden = false;
-      $('app-panel').hidden = true;
-      $('logout').hidden = true;
-
-      if (
-        email === ADMIN.toLowerCase() &&
-        freshUser.emailVerified !== true
-      ) {
-
-        $('login-status').textContent =
-          'Admin email verify nahi hai. Login karke verification email bhejein.';
-
-        if (!sendingVerificationEmail) {
-          await signOut(auth);
-        }
-
-      } else {
-
-        $('login-status').textContent =
-          'Access is restricted to the verified school admin account.';
-
-        await signOut(auth);
-
+      if (!user.emailVerified) {
+        try { await sendEmailVerification(user); }
+        catch (error) { console.warn(error); }
       }
 
+      await signOut(auth);
+      showLogin();
+      status("login-status", "Verified admin account se login karein.");
+      return;
     }
 
+    await user.getIdToken(true);
+    showDashboard();
+
   } catch (error) {
-
-    console.error('Admin verification error:', error);
-
-    $('login-status').textContent =
-      'Admin verification failed: ' + error.message;
-
-  } finally {
-
-    authCheckRunning = false;
-
+    console.error("Authentication error:", error);
+    showLogin();
+    status("login-status", getErrorMessage(error));
   }
-
 });
 
-// ======================================
-// LOGOUT
-// ======================================
+function showLogin() {
+  stopRecordsListener();
+  stopDashboardListeners();
 
-$('logout').onclick = async () => {
+  if ($("login-panel")) $("login-panel").hidden = false;
+  if ($("app-panel"))   $("app-panel").hidden = true;
+  if ($("logout"))      $("logout").hidden = true;
+  if ($("user-label"))  $("user-label").textContent = "";
+}
 
+function showDashboard() {
+  if ($("login-panel")) $("login-panel").hidden = true;
+  if ($("app-panel"))   $("app-panel").hidden = false;
+  if ($("logout"))      $("logout").hidden = false;
+  if ($("user-label"))  $("user-label").textContent = auth.currentUser?.email || "";
+
+  showTab("heroSlides");
+  loadDashboardStats();
+}
+
+$("logout")?.addEventListener("click", async () => {
   try {
-
-    if (unsubscribe) {
-      unsubscribe();
-      unsubscribe = null;
-    }
-
     await signOut(auth);
-
   } catch (error) {
-
-    alert('Logout failed: ' + error.message);
-
+    alert(getErrorMessage(error));
   }
-
-};
-
-// ======================================
-// NAVIGATION
-// ======================================
-
-$('tabs').addEventListener('click', event => {
-
-  const button = event.target.closest('button[data-tab]');
-
-  if (!button) return;
-  if (!defs[button.dataset.tab]) return;
-
-  tab = button.dataset.tab;
-
-  document.querySelectorAll('#tabs button').forEach(item => {
-    item.classList.toggle('active', item === button);
-  });
-
-  loadTab();
-
 });
 
-// ======================================
-// ADD / EDIT / CANCEL
-// ======================================
+// ========================================
+// NAVIGATION
+// ========================================
 
-$('add-btn').onclick = () => openEditor(null);
+$("tabs")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-tab]");
+  if (!button) return;
 
-$('cancel-btn').onclick = closeEditor;
-$('cancel-btn-2').onclick = closeEditor;
+  const tab = button.dataset.tab;
 
-// ======================================
-// LOAD DATABASE RECORDS
-// ======================================
-
-function loadTab() {
-
-  if (
-    !auth.currentUser ||
-    !auth.currentUser.emailVerified
-  ) return;
-
-  const definition = defs[tab];
-
-  if (!definition) return;
-
-  $('heading').textContent = definition.title;
-  $('help').textContent = definition.help;
-
-  $('editor').hidden = true;
-  $('add-btn').hidden = tab === 'messages';
-
-  if (unsubscribe) {
-    unsubscribe();
-    unsubscribe = null;
+  if (tab === "admissions") {
+    showAdmissions();
+    return;
   }
 
-  const databaseRef = ref(db, 'website/' + tab);
+  if (!TAB_CONFIG[tab]) return;
+  showTab(tab);
+});
 
-  unsubscribe = onValue(
-    databaseRef,
+function setActiveTab(tab) {
+  document.querySelectorAll("#tabs [data-tab]").forEach(button => {
+    button.classList.toggle("active", button.dataset.tab === tab);
+  });
+}
 
+function showTab(tab) {
+  if (!isAdmin()) return;
+
+  stopRecordsListener();
+
+  currentTab = tab;
+  editingKey = null;
+  records = {};
+
+  setActiveTab(tab);
+
+  if ($("heading")) $("heading").textContent = TAB_CONFIG[tab].title;
+  if ($("toolbar-help")) $("toolbar-help").hidden = false;
+
+  if ($("record-list")) {
+    $("record-list").hidden = false;
+    $("record-list").replaceChildren();
+  }
+
+  if ($("editor")) $("editor").hidden = true;
+  if ($("admissions-panel")) $("admissions-panel").hidden = true;
+
+  if ($("add-btn")) {
+    $("add-btn").hidden = Boolean(TAB_CONFIG[tab].readOnly);
+  }
+
+  loadRecords(tab);
+}
+
+// ========================================
+// RECORDS
+// ========================================
+
+function loadRecords(tab) {
+  if (!isAdmin()) return;
+
+  status("save-status", "Loading records...");
+
+  recordsUnsubscribe = onValue(
+    ref(db, `website/${tab}`),
     snapshot => {
-
-      const raw = snapshot.val() || {};
-
-      if (tab === 'settings') {
-
-        records = (
-          raw.schoolName ||
-          raw.email ||
-          raw.siteTitle ||
-          raw.metaDescription
-        ) ? { main: raw } : {};
-
-      } else {
-
-        records = raw;
-
-      }
-
-      render();
-
+      records = snapshot.val() || {};
+      renderRecords();
+      status(
+        "save-status",
+        `${Object.keys(records).length} record(s) loaded.`,
+        true
+      );
     },
-
     error => {
-
-      console.error('Database load error:', error);
-
-      $('record-list').innerHTML =
-        '<div class="empty">Unable to load data: ' +
-        esc(error.message) + '</div>';
-
+      console.error("Database read error:", error);
+      status("save-status", getErrorMessage(error));
     }
   );
-
 }
 
-// ======================================
-// RENDER RECORDS
-// ======================================
+function renderRecords() {
+  const container = $("record-list");
+  if (!container) return;
 
-function render() {
+  container.replaceChildren();
 
-  const entries = Object.entries(records)
-    .filter(([, value]) => value && typeof value === 'object');
+  const entries = Object.entries(records);
 
   if (!entries.length) {
-
-    $('record-list').innerHTML =
-      '<div class="empty">No records found.</div>';
-
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "No records found.";
+    container.append(empty);
     return;
   }
 
-  $('record-list').innerHTML = entries.map(([id, value]) => `
-
-    <article class="record">
-
-      <div>
-
-        <h3>${esc(
-          value.title ||
-          value.name ||
-          value.schoolName ||
-          id
-        )}</h3>
-
-        <p>
-          ${esc(value.date || value.designation || value.subject || '')}
-          · ID: ${esc(id)}
-        </p>
-
-        ${value.image ? `
-          <img
-            src="${esc(value.image)}"
-            alt="Record image"
-            loading="lazy"
-            style="width:90px;height:65px;object-fit:cover;border-radius:8px"
-          >
-        ` : ''}
-
-        ${tab === 'messages' ? `
-
-          <div class="message-body">${esc([
-            value.name,
-            value.email,
-            value.phone,
-            value.subject,
-            value.message
-          ].filter(Boolean).join('\n'))}</div>
-
-        ` : ''}
-
-      </div>
-
-      <div class="record-actions">
-
-        <button type="button" data-edit="${esc(id)}">
-          ${tab === 'messages' ? 'View' : 'Edit'}
-        </button>
-
-        <button type="button" class="danger" data-delete="${esc(id)}">
-          Delete
-        </button>
-
-      </div>
-
-    </article>
-
-  `).join('');
-
-  $('record-list').querySelectorAll('[data-edit]').forEach(button => {
-
-    button.onclick = () => openEditor(button.dataset.edit);
-
-  });
-
-  $('record-list').querySelectorAll('[data-delete]').forEach(button => {
-
-    button.onclick = () => deleteRecord(button.dataset.delete);
-
-  });
-
-}
-
-// ======================================
-// EDITOR FORM
-// ======================================
-
-function openEditor(id) {
-
-  editing = id;
-
-  const value = id ? records[id] || {} : {};
-
-  $('editor').hidden = false;
-
-  $('editor-title').textContent = id
-    ? (tab === 'messages' ? 'View message' : 'Edit record')
-    : 'Create new ' + defs[tab].title.toLowerCase() + ' record';
-
-  $('fields').innerHTML = '';
-
-  const submitButton =
-    recordForm.querySelector('[type="submit"]');
-
-  if (tab === 'messages') {
-
-    $('fields').innerHTML = `
-
-      <div class="field full">
-
-        <label>Message details</label>
-
-        <textarea readonly>${esc(
-          JSON.stringify(value, null, 2)
-        )}</textarea>
-
-      </div>
-
-    `;
-
-    submitButton.hidden = true;
-
-  } else {
-
-    submitButton.hidden = false;
-
-    for (const [key, label, type] of defs[tab].fields) {
-
-      const wrap = document.createElement('div');
-
-      wrap.className =
-        'field ' + (type === 'textarea' ? 'full' : '');
-
-      const current =
-        (key === 'pageId' && id ? id : value[key]) ??
-        (type === 'checkbox' ? true : '');
-
-      if (type === 'image') {
-
-        wrap.innerHTML = `
-
-          <label>${esc(label)}</label>
-
-          <div class="upload">
-
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              data-image="${key}"
-            >
-
-            <img
-              alt="Image preview"
-              src="${esc(current)}"
-              style="${current ? '' : 'display:none'}"
-            >
-
-          </div>
-
-          <input
-            type="hidden"
-            name="${key}"
-            value="${esc(current)}"
-          >
-
-          <small>
-            Cloudinary Upload · JPG, PNG, WEBP · Maximum 5 MB
-          </small>
-
-        `;
-
-        const fileInput = wrap.querySelector('[type="file"]');
-        const preview = wrap.querySelector('img');
-
-        fileInput.onchange = () => {
-
-          const file = fileInput.files?.[0];
-
-          if (!file) return;
-
-          if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-
-            alert('Only JPG, PNG and WEBP images are allowed.');
-
-            fileInput.value = '';
-            return;
-
-          }
-
-          if (file.size > MAX_IMAGE_SIZE) {
-
-            alert('Image must be 5 MB or smaller.');
-
-            fileInput.value = '';
-            return;
-
-          }
-
-          const oldUrl = preview.dataset.objectUrl;
-
-          if (oldUrl) {
-            URL.revokeObjectURL(oldUrl);
-          }
-
-          const objectUrl = URL.createObjectURL(file);
-
-          preview.dataset.objectUrl = objectUrl;
-          preview.src = objectUrl;
-          preview.style.display = 'block';
-
-        };
-
-      } else if (type === 'checkbox') {
-
-        wrap.innerHTML = `
-
-          <label>
-
-            <input
-              type="checkbox"
-              name="${key}"
-              ${current ? 'checked' : ''}
-            >
-
-            ${esc(label)}
-
-          </label>
-
-        `;
-
-      } else if (type === 'textarea') {
-
-        wrap.innerHTML = `
-
-          <label>
-
-            ${esc(label)}
-
-            <textarea
-              name="${key}"
-              maxlength="10000"
-            >${esc(current)}</textarea>
-
-          </label>
-
-        `;
-
-      } else {
-
-        wrap.innerHTML = `
-
-          <label>
-
-            ${esc(label)}
-
-            <input
-              name="${key}"
-              type="${type}"
-              value="${esc(current)}"
-              ${['name', 'title', 'schoolName'].includes(key)
-                ? 'maxlength="180"'
-                : ''}
-            >
-
-          </label>
-
-        `;
-
-      }
-
-      $('fields').append(wrap);
-
+  entries.forEach(([key, value]) => {
+    const card = document.createElement("article");
+    card.className = "record";
+
+    const info = document.createElement("div");
+    info.className = "record-info";
+
+    const title = document.createElement("h3");
+    title.className = "record-title";
+    title.textContent =
+      value?.title ||
+      value?.name ||
+      value?.className ||
+      value?.schoolName ||
+      key;
+
+    const idLine = document.createElement("p");
+    idLine.className = "record-id";
+    idLine.textContent = `ID : ${key}`;
+
+    info.append(title, idLine);
+
+    const imageUrl =
+      value?.image ||
+      value?.photo ||
+      value?.qrImage ||
+      "";
+
+    if (imageUrl && typeof imageUrl === "string") {
+      const thumb = document.createElement("img");
+      thumb.className = "record-thumb";
+      thumb.src = imageUrl;
+      thumb.alt = title.textContent || "Thumbnail";
+      thumb.loading = "lazy";
+      thumb.addEventListener("error", () => thumb.remove());
+      info.append(thumb);
     }
 
-  }
+    const actions = document.createElement("div");
+    actions.className = "record-actions";
 
-  $('save-status').textContent = '';
+    if (!READ_ONLY_TABS.includes(currentTab)) {
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "edit-btn";
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", () => {
+        openEditor(key, value);
+      });
+      actions.append(editButton);
+    }
 
-  $('editor').scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "delete-btn";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", async () => {
+      if (!confirm("Kya aap is record ko delete karna chahte hain?")) return;
+
+      try {
+        await remove(ref(db, `website/${currentTab}/${key}`));
+        status("save-status", "Record deleted.", true);
+      } catch (error) {
+        console.error(error);
+        status("save-status", getErrorMessage(error));
+      }
+    });
+    actions.append(deleteButton);
+
+    card.append(info, actions);
+    container.append(card);
   });
-
 }
 
-// ======================================
-// CLOSE EDITOR
-// ======================================
+// ========================================
+// ADD RECORD
+// ========================================
+
+$("add-btn")?.addEventListener("click", () => {
+  if (!isAdmin()) return;
+  if (READ_ONLY_TABS.includes(currentTab)) return;
+
+  const defaults = TAB_CONFIG[currentTab]?.fields || {
+    title: "",
+    description: ""
+  };
+
+  openEditor(null, defaults);
+});
+
+// ========================================
+// EDIT RECORD — schema-based
+// ========================================
+
+function openEditor(key, value = {}) {
+  if (!isAdmin()) return;
+
+  editingKey = key;
+
+  const fieldsContainer = $("fields");
+  if (!fieldsContainer) return;
+
+  fieldsContainer.replaceChildren();
+
+  if ($("editor-title")) {
+    $("editor-title").textContent =
+      key ? "Edit Record" : "Add New Record";
+  }
+
+  const schema = TAB_CONFIG[currentTab]?.fields || {
+    title: "",
+    description: ""
+  };
+
+  const merged = {};
+  Object.entries(schema).forEach(([field, defaultValue]) => {
+    if (value && Object.prototype.hasOwnProperty.call(value, field)) {
+      merged[field] = value[field];
+    } else {
+      merged[field] = defaultValue;
+    }
+  });
+
+  Object.entries(merged).forEach(([field, fieldValue]) => {
+    const wrapper = document.createElement("div");
+    wrapper.style.marginBottom = "14px";
+
+    const label = document.createElement("label");
+    label.textContent = formatTitle(field);
+
+    let input;
+
+    if (typeof fieldValue === "boolean") {
+      input = document.createElement("select");
+      input.innerHTML = `
+        <option value="true">Yes</option>
+        <option value="false">No</option>
+      `;
+      input.value = String(fieldValue);
+
+    } else if (typeof fieldValue === "number") {
+      input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.value = fieldValue;
+
+    } else if (/content|description|notes/i.test(field)) {
+      input = document.createElement("textarea");
+      input.rows = 5;
+      input.value = safeText(fieldValue);
+
+    } else {
+      input = document.createElement("input");
+      input.type = /image|photo/i.test(field) ? "url" : "text";
+      input.value =
+        typeof fieldValue === "object" && fieldValue !== null
+          ? JSON.stringify(fieldValue)
+          : safeText(fieldValue);
+    }
+
+    input.dataset.field = field;
+    input.style.width = "100%";
+    input.style.marginTop = "7px";
+
+    wrapper.append(label, input);
+
+    if (/image|photo/i.test(field)) {
+      const uploadButton = document.createElement("button");
+      uploadButton.type = "button";
+      uploadButton.textContent = "Upload Image";
+      uploadButton.addEventListener("click", () => {
+        uploadImage(input, uploadButton);
+      });
+      wrapper.append(uploadButton);
+    }
+
+    fieldsContainer.append(wrapper);
+  });
+
+  if ($("editor")) {
+    $("editor").hidden = false;
+    $("editor").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  status("save-status", "");
+}
 
 function closeEditor() {
-
-  $('editor').hidden = true;
-
-  editing = null;
-
-  recordForm.reset();
-
-  $('fields').innerHTML = '';
-
-  $('save-status').textContent = '';
-
+  editingKey = null;
+  if ($("editor")) $("editor").hidden = true;
+  if ($("fields")) $("fields").replaceChildren();
 }
 
-// ======================================
-// SAVE RECORD - CURRENTTARGET FIX
-// ======================================
+$("cancel-btn")?.addEventListener("click", closeEditor);
+$("cancel-btn-2")?.addEventListener("click", closeEditor);
 
-recordForm.addEventListener('submit', async event => {
+// ========================================
+// SAVE RECORD — only save schema fields
+// ========================================
 
+$("record-form")?.addEventListener("submit", async event => {
   event.preventDefault();
 
-  // Capture the form immediately, before any await.
-  const form = event.currentTarget;
+  if (!isAdmin() || busy) return;
+  if (READ_ONLY_TABS.includes(currentTab)) return;
 
-  if (!form) {
-    $('save-status').textContent = 'Form not found.';
-    return;
-  }
+  busy = true;
 
-  if (tab === 'messages') return;
-
-  if (
-    !auth.currentUser ||
-    !auth.currentUser.emailVerified ||
-    (auth.currentUser.email || '').toLowerCase() !== ADMIN.toLowerCase()
-  ) {
-
-    $('save-status').textContent =
-      'Admin authorization required.';
-
-    return;
-  }
-
-  const button = form.querySelector('[type="submit"]');
-
-  if (!button) {
-
-    $('save-status').textContent =
-      'Save button not found.';
-
-    return;
-
-  }
-
-  button.disabled = true;
-
-  $('save-status').textContent = 'Saving...';
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
 
   try {
-
+    const schema = TAB_CONFIG[currentTab]?.fields || {};
     const data = {};
 
-    for (const [key, label, type] of defs[tab].fields) {
+    $("fields")?.querySelectorAll("[data-field]").forEach(input => {
+      const field = input.dataset.field;
+      if (!(field in schema)) return;
 
-      // Use captured form. Never use event.currentTarget after await.
-      const element = form.elements.namedItem(key);
+      const original = editingKey
+        ? (records[editingKey]?.[field] ?? schema[field])
+        : schema[field];
 
-      if (!element) continue;
+      const raw = input.value;
 
-      if (type === 'checkbox') {
+      if (input.tagName === "SELECT" && ["true", "false"].includes(raw)) {
+        data[field] = raw === "true";
 
-        data[key] = element.checked;
+      } else if (typeof original === "number") {
+        const number = Number(raw);
+        if (!Number.isFinite(number)) {
+          throw new Error(`${field} valid number hona chahiye.`);
+        }
+        data[field] = number;
 
-      } else if (type === 'image') {
-
-        // Retain old URL when no new image is selected.
-        data[key] = element.value || '';
-
-        const fileInput = $('fields').querySelector(
-          `[data-image="${key}"]`
-        );
-
-        const file = fileInput?.files?.[0];
-
-        if (file) {
-
-          $('save-status').textContent =
-            'Uploading image to Cloudinary...';
-
-          data[key] = await uploadSchoolImage(file);
-
+      } else if (typeof original === "object" && original !== null) {
+        try {
+          data[field] = JSON.parse(raw);
+        } catch {
+          throw new Error(`${field} mein valid JSON enter karein.`);
         }
 
-      } else if (type === 'number') {
-
-        data[key] = Number(element.value || 0);
-
       } else {
-
-        data[key] = String(element.value || '').trim();
-
+        data[field] = raw.trim();
       }
-
-    }
-
-    // Page ID is the database key, not a stored field.
-    const pageId = data.pageId;
-    delete data.pageId;
+    });
 
     data.updatedAt = new Date().toISOString();
 
-    if (tab === 'settings') {
+    const targetRef = editingKey
+      ? ref(db, `website/${currentTab}/${editingKey}`)
+      : push(ref(db, `website/${currentTab}`));
 
-      await set(
-        ref(db, 'website/settings'),
-        data
-      );
+    await set(targetRef, data);
 
-    } else {
-
-      let id;
-
-      if (tab === 'sitePages') {
-
-        id = pageId || editing;
-
-        if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) {
-
-          throw new Error(
-            'Please enter a valid Page ID (letters, numbers, _ or -).'
-          );
-
-        }
-
-      } else {
-
-        id = editing || push(ref(db, 'website/' + tab)).key;
-
-      }
-
-      if (!id) {
-        throw new Error('Unable to create record ID.');
-      }
-
-      await set(
-        ref(db, 'website/' + tab + '/' + id),
-        data
-      );
-
-    }
-
-    $('save-status').textContent = 'Saved successfully.';
-
+    status("save-status", "Record saved successfully.", true);
     closeEditor();
 
   } catch (error) {
-
-    console.error('Save error:', error);
-
-    $('save-status').textContent =
-      'Save failed: ' + (error.message || 'Unknown error');
+    console.error("Save error:", error);
+    status("save-status", getErrorMessage(error));
 
   } finally {
-
-    button.disabled = false;
-
+    busy = false;
+    if (button) button.disabled = false;
   }
-
 });
 
-// ======================================
-// DELETE RECORD
-// ======================================
+// ========================================
+// CLOUDINARY IMAGE UPLOAD
+// ========================================
 
-async function deleteRecord(id) {
+async function uploadImage(input, button) {
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.accept = "image/jpeg,image/png,image/webp";
 
-  if (
-    !auth.currentUser ||
-    !auth.currentUser.emailVerified ||
-    (auth.currentUser.email || '').toLowerCase() !== ADMIN.toLowerCase()
-  ) {
+  picker.addEventListener("change", async () => {
+    const file = picker.files?.[0];
+    if (!file) return;
 
-    alert('Admin authorization required.');
-    return;
-
-  }
-
-  if (!confirm('Delete this record permanently?')) return;
-
-  try {
-
-    await remove(
-      ref(db, 'website/' + tab + '/' + id)
-    );
-
-    if (editing === id) {
-      closeEditor();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      alert("Only JPG, PNG and WEBP images are allowed.");
+      return;
     }
 
-    alert('Record deleted successfully.');
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Image 5 MB se chhoti honi chahiye.");
+      return;
+    }
+
+    const oldText = button.textContent;
+    button.disabled = true;
+    button.textContent = "Uploading...";
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+        { method: "POST", body: formData }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.secure_url) {
+        throw new Error(result.error?.message || "Image upload failed.");
+      }
+
+      input.value = result.secure_url;
+      status("save-status", "Image uploaded. Ab Save Changes karein.", true);
+
+    } catch (error) {
+      console.error("Cloudinary error:", error);
+      alert(error.message);
+
+    } finally {
+      button.disabled = false;
+      button.textContent = oldText;
+    }
+  });
+
+  picker.click();
+}
+
+// ========================================
+// DASHBOARD STATISTICS
+// ========================================
+
+function loadDashboardStats() {
+  stopDashboardListeners();
+
+  const paths = [
+    ["website/heroSlides", "hero-count"],
+    ["website/sitePages", "page-count"],
+    ["website/faculty", "faculty-count"],
+    ["website/admissionQueries", "query-count"],
+    ["website/onlineAdmissions", "admission-count"]
+  ];
+
+  paths.forEach(([path, id]) => {
+    const unsubscribe = onValue(
+      ref(db, path),
+      snapshot => {
+        const element = $(id);
+        if (element) {
+          element.textContent = Object.keys(snapshot.val() || {}).length;
+        }
+      },
+      error => { console.warn(path, error); }
+    );
+
+    dashboardUnsubscribers.push(unsubscribe);
+  });
+}
+
+// ========================================
+// ADMISSION MANAGEMENT
+// ========================================
+
+const SETTINGS_PATH = "website/admissionSettings/main";
+const FEES_PATH = "website/admissionSettings/classes";
+const APPLICATIONS_PATH = "website/onlineAdmissions";
+
+function showAdmissions() {
+  if (!isAdmin()) return;
+
+  stopRecordsListener();
+  currentTab = "admissions";
+  setActiveTab("admissions");
+
+  if ($("heading")) $("heading").textContent = "Admission Management";
+  if ($("toolbar-help")) $("toolbar-help").hidden = true;
+  if ($("add-btn")) $("add-btn").hidden = true;
+  if ($("record-list")) $("record-list").hidden = true;
+  if ($("editor")) $("editor").hidden = true;
+  if ($("admissions-panel")) $("admissions-panel").hidden = false;
+
+  loadAdmissionSettings();
+  loadAdmissionFees();
+  loadApplications();
+}
+
+function money(value) {
+  return "₹" + Number(value || 0).toLocaleString("en-IN");
+}
+
+// ========================================
+// ADMISSION SETTINGS
+// ========================================
+
+async function loadAdmissionSettings() {
+  if (!isAdmin()) return;
+
+  status("admission-settings-status", "Loading...");
+
+  try {
+    const snapshot = await get(ref(db, SETTINGS_PATH));
+    const data = snapshot.val() || {};
+    const form = $("admission-settings-form");
+    if (!form) return;
+
+    ["academicSession", "upiId", "qrImage", "whatsappNumber"]
+      .forEach(field => {
+        const input = form.elements.namedItem(field);
+        if (input) input.value = data[field] || "";
+      });
+
+    status("admission-settings-status", "Settings loaded.", true);
 
   } catch (error) {
+    console.error(error);
+    status("admission-settings-status", getErrorMessage(error));
+  }
+}
 
-    console.error('Delete error:', error);
+$("admission-settings-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!isAdmin()) return;
 
-    alert('Delete failed: ' + error.message);
+  const form = event.currentTarget;
+  const data = {};
 
+  ["academicSession", "upiId", "qrImage", "whatsappNumber"]
+    .forEach(field => {
+      data[field] = String(form.elements.namedItem(field)?.value || "").trim();
+    });
+
+  if (!data.academicSession || !data.upiId) {
+    status("admission-settings-status", "Academic session aur UPI ID required hain.");
+    return;
   }
 
+  try {
+    await set(ref(db, SETTINGS_PATH), {
+      ...data,
+      updatedAt: new Date().toISOString()
+    });
+    status("admission-settings-status", "Admission settings saved.", true);
+  } catch (error) {
+    console.error(error);
+    status("admission-settings-status", getErrorMessage(error));
+  }
+});
+
+// ========================================
+// CLASS FEES
+// ========================================
+
+async function loadAdmissionFees() {
+  if (!isAdmin()) return;
+
+  try {
+    const snapshot = await get(ref(db, FEES_PATH));
+    admissionClasses = snapshot.val() || {};
+    renderFeeList();
+  } catch (error) {
+    console.error(error);
+    status("admission-fee-status", getErrorMessage(error));
+  }
 }
+
+$("admission-fee-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!isAdmin()) return;
+
+  const form = event.currentTarget;
+  const className = String(form.elements.namedItem("className")?.value || "").trim();
+
+  if (!className) {
+    status("admission-fee-status", "Class name required hai.");
+    return;
+  }
+
+  const fee = {
+    className,
+    active: Boolean(form.elements.namedItem("active")?.checked),
+    updatedAt: new Date().toISOString()
+  };
+
+  for (const field of ["admission", "tuition", "transport", "hostel", "other"]) {
+    const value = Number(form.elements.namedItem(field)?.value || 0);
+    if (!Number.isFinite(value) || value < 0) {
+      status("admission-fee-status", `${field} fee invalid hai.`);
+      return;
+    }
+    fee[field] = value;
+  }
+
+  const key = className.replace(/[.#$/\[\]]/g, "_");
+
+  try {
+    await set(ref(db, `${FEES_PATH}/${key}`), fee);
+    admissionClasses[key] = fee;
+    renderFeeList();
+    form.reset();
+    status("admission-fee-status", "Class fee saved.", true);
+  } catch (error) {
+    console.error(error);
+    status("admission-fee-status", getErrorMessage(error));
+  }
+});
+
+function renderFeeList() {
+  const container = $("admission-fee-list");
+  if (!container) return;
+
+  const entries = Object.entries(admissionClasses);
+
+  if (!entries.length) {
+    container.innerHTML = "<p>No class fee configured.</p>";
+    return;
+  }
+
+  container.innerHTML = entries.map(([key, fee]) => `
+    <div class="fee-row">
+      <div>
+        <strong>${escapeHTML(fee.className || key)}</strong>
+        <p>
+          Admission: ${money(fee.admission)}
+          | Tuition: ${money(fee.tuition)}
+          | Transport: ${money(fee.transport)}
+          | Hostel: ${money(fee.hostel)}
+          | Other: ${money(fee.other)}
+        </p>
+        <small>${fee.active === false ? "Inactive" : "Active"}</small>
+      </div>
+      <div>
+        <button type="button" data-edit-fee="${escapeHTML(key)}">Edit</button>
+        <button type="button" data-delete-fee="${escapeHTML(key)}">Delete</button>
+      </div>
+    </div>
+  `).join("");
+
+  container.querySelectorAll("[data-edit-fee]").forEach(button => {
+    button.addEventListener("click", () => {
+      const fee = admissionClasses[button.dataset.editFee];
+      const form = $("admission-fee-form");
+      if (!form) return;
+
+      form.elements.namedItem("className").value = fee.className || "";
+      ["admission", "tuition", "transport", "hostel", "other"]
+        .forEach(field => {
+          form.elements.namedItem(field).value = fee[field] ?? 0;
+        });
+      form.elements.namedItem("active").checked = fee.active !== false;
+    });
+  });
+
+  container.querySelectorAll("[data-delete-fee]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const key = button.dataset.deleteFee;
+      if (!confirm("Is class fee ko delete karein?")) return;
+
+      try {
+        await remove(ref(db, `${FEES_PATH}/${key}`));
+        delete admissionClasses[key];
+        renderFeeList();
+        status("admission-fee-status", "Class fee deleted.", true);
+      } catch (error) {
+        status("admission-fee-status", getErrorMessage(error));
+      }
+    });
+  });
+}
+
+// ========================================
+// ADMISSION APPLICATIONS
+// ========================================
+
+$("admission-refresh-apps")?.addEventListener("click", loadApplications);
+
+async function loadApplications() {
+  if (!isAdmin()) return;
+
+  status("admission-applications-status", "Loading applications...");
+
+  try {
+    const snapshot = await get(ref(db, APPLICATIONS_PATH));
+    applications = snapshot.val() || {};
+    renderApplications();
+    status(
+      "admission-applications-status",
+      `${Object.keys(applications).length} application(s) loaded.`,
+      true
+    );
+  } catch (error) {
+    console.error(error);
+    status("admission-applications-status", getErrorMessage(error));
+  }
+}
+
+function renderApplications() {
+  const body = $("admission-applications-body");
+  if (!body) return;
+
+  const entries = Object.entries(applications);
+
+  if (!entries.length) {
+    body.innerHTML = `
+      <tr><td colspan="9">No applications found.</td></tr>
+    `;
+    return;
+  }
+
+  body.innerHTML = entries.map(([id, app]) => `
+    <tr>
+      <td>${escapeHTML(id)}</td>
+      <td>${escapeHTML(app.studentName || app.student || app.name || "")}</td>
+      <td>${escapeHTML(app.className || app.class || "")}</td>
+      <td>${escapeHTML(app.parentName || app.parent || app.fatherName || "")}</td>
+      <td>${money(app.totalAmount ?? app.amount ?? app.totalFee ?? 0)}</td>
+      <td>${escapeHTML(app.utr || app.transactionId || "Not provided")}</td>
+      <td>${escapeHTML(app.paymentStatus || "pending")}</td>
+      <td>${escapeHTML(app.admissionStatus || app.status || "pending")}</td>
+      <td>
+        <button type="button" data-details="${escapeHTML(id)}">Details</button>
+        <button type="button" data-paid="${escapeHTML(id)}">Mark Paid</button>
+        <button type="button" data-approve="${escapeHTML(id)}">Approve</button>
+        <button type="button" data-reject="${escapeHTML(id)}">Reject</button>
+      </td>
+    </tr>
+  `).join("");
+
+  body.querySelectorAll("[data-details]").forEach(button => {
+    button.addEventListener("click", () => {
+      const app = applications[button.dataset.details];
+      alert(JSON.stringify(app, null, 2));
+    });
+  });
+
+  body.querySelectorAll("[data-paid]").forEach(button => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.paid;
+      if (!confirm("Kya aapne actual bank/UPI statement mein payment verify kar liya hai?")) return;
+      updateApplication(id, { paymentStatus: "paid" });
+    });
+  });
+
+  body.querySelectorAll("[data-approve]").forEach(button => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.approve;
+      const app = applications[id] || {};
+
+      const payStatus = String(app.paymentStatus || "").toLowerCase();
+      const isPaid = payStatus === "paid" || payStatus.includes("paid");
+
+      if (!isPaid) {
+        alert("Admission approve karne se pehle actual payment verify karein.");
+        return;
+      }
+
+      if (!confirm("Admission approve karein aur student ke WhatsApp par approval message bhejein?")) return;
+
+      // Pre-open window synchronously (avoids popup blocker after async DB call)
+      const waWindow = window.open("", "_blank");
+
+      updateApplication(
+        id,
+        {
+          admissionStatus: "approved",
+          status: "approved"
+        },
+        waWindow
+      );
+    });
+  });
+
+  body.querySelectorAll("[data-reject]").forEach(button => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.reject;
+      if (!confirm("Application reject karein?")) return;
+      updateApplication(id, {
+        admissionStatus: "rejected",
+        status: "rejected"
+      });
+    });
+  });
+}
+
+async function updateApplication(id, changes, waWindow = null) {
+  if (!isAdmin()) return;
+
+  const app = applications[id] || {};
+
+  try {
+    await update(ref(db, `${APPLICATIONS_PATH}/${id}`), {
+      ...changes,
+      reviewedAt: new Date().toISOString(),
+      reviewedBy: ADMIN_EMAIL
+    });
+
+    await loadApplications();
+
+    // Send WhatsApp approval message if this was an approval
+    if (changes.admissionStatus === "approved") {
+      openWhatsAppApproval(app, id, waWindow);
+    } else if (waWindow) {
+      try { waWindow.close(); } catch {}
+    }
+
+  } catch (error) {
+    console.error(error);
+    if (waWindow) {
+      try { waWindow.close(); } catch {}
+    }
+    alert(getErrorMessage(error));
+  }
+}
+
+// ========================================
+// INITIAL STATE
+// ========================================
+
+if ($("app-panel")) $("app-panel").hidden = true;
+if ($("login-panel")) $("login-panel").hidden = false;
+if ($("logout")) $("logout").hidden = true;
+
+console.info(
+  "Gurukul Vidya Mandir Admin initialized:",
+  firebaseConfig.projectId
+);

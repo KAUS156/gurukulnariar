@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "website": {
+      "admissionSettings": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'biharbab00@gmail.com'"
+      },
+      "admissionApplications": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'biharbab00@gmail.com'",
+        "$applicationId": {
+          ".write": "(!data.exists() && newData.exists() && auth == null) || (!data.exists() && newData.exists() && auth != null) || (auth != null && auth.token.email_verified === true && auth.token.email === 'biharbab00@gmail.com')",
+          ".validate": "newData.hasChildren(['applicationNumber','studentName','dob','gender','className','fatherName','motherName','phone','whatsapp','address','totalAmount','utr','paymentDate','paymentStatus','admissionStatus','feeBreakdown','hostelRequired','createdAt'])",
+          "applicationNumber": { ".validate": "newData.isString() && newData.val() === $applicationId" },
+          "studentName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+          "dob": { ".validate": "newData.isString()" },
+          "gender": { ".validate": "newData.isString()" },
+          "className": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+          "fatherName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+          "motherName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+          "phone": { ".validate": "newData.isString() && newData.val().matches(/^\\d{10}$/)" },
+          "whatsapp": { ".validate": "newData.isString() && newData.val().matches(/^\\d{10}$/)" },
+          "address": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000" },
+          "totalAmount": { ".validate": "newData.isNumber() && newData.val() > 0" },
+          "utr": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{8,30}$/)" },
+          "paymentDate": { ".validate": "newData.isString()" },
+          "paymentStatus": { ".validate": "newData.val() === 'pending_verification' || (auth != null && auth.token.email_verified === true && auth.token.email === 'biharbab00@gmail.com')" },
+          "admissionStatus": { ".validate": "newData.val() === 'pending' || (auth != null && auth.token.email_verified === true && auth.token.email === 'biharbab00@gmail.com')" },
+          "hostelRequired": { ".validate": "newData.val() === true" },
+          "$other": { ".validate": true }
+        }
+      }
+    }
+  }
+}

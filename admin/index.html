@@ -1,10 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
   <title>Website Admin | Gurukul Vidya Mandir</title>
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#10213d">
@@ -12,7 +10,6 @@
 
   <link rel="stylesheet" href="./admin.css">
 </head>
-
 <body>
 <div class="shell">
 
@@ -32,11 +29,10 @@
       <button type="button" data-tab="gallery">Gallery</button>
       <button type="button" data-tab="settings">Website Settings</button>
       <button type="button" data-tab="messages">Contact Messages</button>
+      <button type="button" data-tab="admissions">Admission Management</button>
     </nav>
 
-    <button id="logout" class="logout" type="button" hidden>
-      Sign out
-    </button>
+    <button id="logout" class="logout" type="button" hidden>Sign out</button>
   </aside>
 
   <main class="main">
@@ -49,92 +45,167 @@
       <span id="user-label" class="user-label"></span>
     </header>
 
-    <!-- LOGIN -->
     <section id="login-panel" class="panel login">
       <h2>Admin Sign In</h2>
-
-      <p>
-        Sign in with your verified school administrator account.
-      </p>
+      <p>Sign in with your verified school administrator account.</p>
 
       <form id="login-form">
         <label>
           Email
-          <input
-            name="email"
-            type="email"
+          <input name="email" type="email"
             value="biharbab00@gmail.com"
-            autocomplete="username"
-            required
-          >
+            autocomplete="username" required>
         </label>
 
         <label>
           Password
-          <input
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-          >
+          <input name="password" type="password"
+            autocomplete="current-password" required>
         </label>
 
-        <button class="primary" type="submit">
-          Sign In
-        </button>
-
+        <button class="primary" type="submit">Sign In</button>
         <p id="login-status" class="status" aria-live="polite"></p>
       </form>
     </section>
 
-    <!-- ADMIN -->
     <section id="app-panel" hidden>
 
-      <div class="toolbar">
+      <div class="toolbar" id="toolbar-help">
         <p id="help">Manage website content.</p>
-
-        <button id="add-btn" class="primary" type="button">
-          + Add New
-        </button>
+        <button id="add-btn" class="primary" type="button">+ Add New</button>
       </div>
 
       <div id="record-list" class="records"></div>
 
-      <!-- EDITOR -->
       <section id="editor" class="panel" hidden>
-
         <div class="editor-head">
           <div>
             <span class="eyebrow">RECORD EDITOR</span>
             <h2 id="editor-title">Add Record</h2>
           </div>
-
-          <button id="cancel-btn" class="ghost" type="button">
-            Cancel
-          </button>
+          <button id="cancel-btn" class="ghost" type="button">Cancel</button>
         </div>
 
         <form id="record-form">
-
           <div id="fields" class="fields"></div>
 
           <div class="actions">
-            <button class="primary" type="submit">
-              Save Changes
-            </button>
-
-            <button
-              class="ghost"
-              type="button"
-              id="cancel-btn-2"
-            >
-              Cancel
-            </button>
+            <button class="primary" type="submit">Save Changes</button>
+            <button class="ghost" type="button" id="cancel-btn-2">Cancel</button>
           </div>
 
           <p id="save-status" class="status" aria-live="polite"></p>
-
         </form>
+      </section>
+
+      <!-- ADMISSION MANAGEMENT -->
+      <section id="admissions-panel" class="admissions-panel" hidden>
+
+        <section class="panel">
+          <h2>Admission Configuration</h2>
+
+          <form id="admission-settings-form" class="adm-grid">
+            <label>
+              Academic Session
+              <input name="academicSession" required placeholder="2027-28">
+            </label>
+
+            <label>
+              School UPI ID
+              <input name="upiId" required placeholder="school@upi">
+            </label>
+
+            <label>
+              UPI QR Image URL
+              <input name="qrImage" type="url" required placeholder="https://...">
+            </label>
+
+            <label>
+              WhatsApp Number
+              <input name="whatsappNumber" required value="917903147322">
+            </label>
+
+            <button class="primary" type="submit">Save Admission Settings</button>
+            <p id="admission-settings-status" class="status" role="status"></p>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2>Class-wise Fees</h2>
+
+          <form id="admission-fee-form" class="adm-grid">
+            <label>
+              Class Name
+              <input name="className" required placeholder="Class 1">
+            </label>
+
+            <label>
+              Admission Fee (₹)
+              <input name="admission" type="number" min="0" required>
+            </label>
+
+            <label>
+              Tuition Fee (₹)
+              <input name="tuition" type="number" min="0" required>
+            </label>
+
+            <label>
+              Transport Fee (₹)
+              <input name="transport" type="number" min="0" value="0" required>
+            </label>
+
+            <label>
+              Hostel Fee (₹)
+              <input name="hostel" type="number" min="1" required>
+            </label>
+
+            <label>
+              Other Charges (₹)
+              <input name="other" type="number" min="0" value="0" required>
+            </label>
+
+            <label class="adm-check">
+              <input name="active" type="checkbox" checked>
+              Available for Applications
+            </label>
+
+            <button class="primary" type="submit">Add / Update Class Fee</button>
+            <p id="admission-fee-status" class="status" role="status"></p>
+          </form>
+
+          <div id="admission-fee-list" class="adm-fee-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="toolbar">
+            <h2>Admission Applications</h2>
+            <button id="admission-refresh-apps" type="button" class="ghost">Refresh</button>
+          </div>
+
+          <div class="adm-table-scroll">
+            <table class="adm-table">
+              <thead>
+                <tr>
+                  <th>Application</th>
+                  <th>Student</th>
+                  <th>Class</th>
+                  <th>Parent</th>
+                  <th>Amount</th>
+                  <th>UTR</th>
+                  <th>Payment</th>
+                  <th>Admission</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admission-applications-body">
+                <tr><td colspan="9">Open this tab to load applications.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p id="admission-applications-status" class="status" role="status"></p>
+        </section>
+
       </section>
     </section>
   </main>
