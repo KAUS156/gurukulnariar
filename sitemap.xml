@@ -1,19 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset
-  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 
   <url>
     <loc>https://gvmnariyar0.netlify.app/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2025-01-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-
     <image:image>
-      <image:loc>https://res.cloudinary.com/tfdurkv1/image/upload/v1797939627/mn5py4ibd5mng6f5va7z.jpg</image:loc>
-      <image:title>Gurukul Vidya Mandir, Nariyar Campus</image:title>
-      <image:caption>Gurukul Vidya Mandir, Nariar, Motipur, Bihar — CBSE residential and private school</image:caption>
+      <image:loc>https://gvmnariyar0.netlify.app/assets/hero.svg</image:loc>
+      <image:title>Residential Gurukul Vidya Mandir Nariyar campus</image:title>
     </image:image>
+  </url>
+
+  <url>
+    <loc>https://gvmnariyar0.netlify.app/admission-markup.html</loc>
+    <lastmod>2025-01-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
 
 </urlset>
