@@ -59,6 +59,30 @@ const TAB_CONFIG = {
     }
   },
 
+  about: {
+    title: "About",
+    fields: {
+      title: "",
+      heading: "",
+      content: "",
+      image: "",
+      active: true
+    }
+  },
+
+  academic: {
+    title: "Academic",
+    fields: {
+      title: "",
+      heading: "",
+      content: "",
+      className: "",
+      subjects: "",
+      image: "",
+      active: true
+    }
+  },
+
   sitePages: {
     title: "Website Pages",
     fields: {
@@ -272,15 +296,12 @@ function normalizeWhatsAppNumber(raw) {
 
   if (!digits) return "";
 
-  // 10-digit Indian mobile -> prepend 91
   if (digits.length === 10) return `91${digits}`;
 
-  // 0 + 10 digits -> remove 0, prepend 91
   if (digits.length === 11 && digits.startsWith("0")) {
     return `91${digits.slice(1)}`;
   }
 
-  // Already has country code (e.g. 91xxxxxxxxxx)
   return digits;
 }
 
@@ -709,7 +730,7 @@ function openEditor(key, value = {}) {
       input.step = "any";
       input.value = fieldValue;
 
-    } else if (/content|description|notes/i.test(field)) {
+    } else if (/content|description|notes|subjects/i.test(field)) {
       input = document.createElement("textarea");
       input.rows = 5;
       input.value = safeText(fieldValue);
@@ -899,6 +920,8 @@ function loadDashboardStats() {
 
   const paths = [
     ["website/heroSlides", "hero-count"],
+    ["website/about", "about-count"],
+    ["website/academic", "academic-count"],
     ["website/sitePages", "page-count"],
     ["website/faculty", "faculty-count"],
     ["website/admissionQueries", "query-count"],
@@ -1219,7 +1242,6 @@ function renderApplications() {
 
       if (!confirm("Admission approve karein aur student ke WhatsApp par approval message bhejein?")) return;
 
-      // Pre-open window synchronously (avoids popup blocker after async DB call)
       const waWindow = window.open("", "_blank");
 
       updateApplication(
@@ -1259,7 +1281,6 @@ async function updateApplication(id, changes, waWindow = null) {
 
     await loadApplications();
 
-    // Send WhatsApp approval message if this was an approval
     if (changes.admissionStatus === "approved") {
       openWhatsAppApproval(app, id, waWindow);
     } else if (waWindow) {

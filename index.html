@@ -856,10 +856,110 @@ details{ border-left:3px solid var(--priyam-light); padding-left:14px; }
     btn.addEventListener("click", () => openWhatsApp(btn.getAttribute("data-wa-q")));
   });
 
-  // Footer year
   const yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 })();
 </script>
+
+<!-- ============ DYNAMIC ABOUT + ACADEMIC LOADER ============ -->
+<script type="module">
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getDatabase,
+  ref,
+  onValue
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+function activeItems(snapshotValue) {
+  if (!snapshotValue || typeof snapshotValue !== "object") return [];
+
+  return Object.entries(snapshotValue)
+    .map(([key, value]) => ({ key, ...(value || {}) }))
+    .filter(item => item.active !== false && String(item.active).toLowerCase() !== "false")
+    .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+}
+
+function setText(id, text) {
+  if (!text) return;
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function setImage(id, url) {
+  if (!url) return;
+  const el = document.getElementById(id);
+  if (el && typeof url === "string") el.src = url;
+}
+
+// ---------- ABOUT ----------
+onValue(ref(db, "website/about"), snapshot => {
+  const items = activeItems(snapshot.val());
+  const item = items[0];
+  if (!item) return;
+
+  setText("about-title", item.heading || item.title || "");
+  setText("about-text", item.content || item.description || "");
+  setImage("about-image", item.image || item.photo || "");
+});
+
+// ---------- ACADEMIC ----------
+onValue(ref(db, "website/academic"), snapshot => {
+  const items = activeItems(snapshot.val());
+  if (!items.length) return;
+
+  const first = items[0];
+
+  const headingEl = document.querySelector("#academics .section-heading h2");
+  if (headingEl) {
+    headingEl.textContent = first.heading || first.title || headingEl.textContent;
+  }
+
+  const introEl = document.querySelector("#academics .section-heading p");
+  if (introEl && first.content) {
+    introEl.textContent = first.content;
+  }
+
+  const grid = document.getElementById("value-grid");
+  if (!grid) return;
+
+  grid.replaceChildren();
+
+  const icons = ["✧", "◎", "♧", "✦", "◈", "❖"];
+
+  items.forEach((item, index) => {
+    const card = document.createElement("article");
+    card.className = "value-card";
+
+    const icon = document.createElement("span");
+    icon.textContent = icons[index % icons.length];
+
+    const title = document.createElement("h3");
+    title.textContent = item.title || item.heading || item.className || "Academic";
+
+    const desc = document.createElement("p");
+    desc.textContent = item.content || item.description || item.subjects || "";
+
+    card.append(icon, title, desc);
+
+    if (item.image || item.photo) {
+      const img = document.createElement("img");
+      img.src = item.image || item.photo;
+      img.alt = title.textContent || "Academic";
+      img.loading = "lazy";
+      img.style.width = "100%";
+      img.style.borderRadius = "10px";
+      img.style.marginTop = "10px";
+      card.append(img);
+    }
+
+    grid.append(card);
+  });
+});
+</script>
+
 </body>
 </html>
